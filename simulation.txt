@@ -1,0 +1,202 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX_STUDENTS 100
+#define FILE_NAME "students.txt"
+
+typedef struct {
+    int id;
+    char name[50];
+    float gpa;
+} Student;
+
+Student students[MAX_STUDENTS];
+int studentCount = 0;
+
+// Function Prototypes
+void loadFromFile();
+void saveToFile();
+void addStudent();
+void displayStudents();
+void searchStudent();
+void deleteStudent();
+void clearInputBuffer();
+
+int main() {
+    int choice;
+    loadFromFile();
+
+    while (1) {
+        printf("\n=== Student Record Management System ===\n");
+        printf("1. Add Student\n");
+        printf("2. Display All Students\n");
+        printf("3. Search Student by ID\n");
+        printf("4. Delete Student by ID\n");
+        printf("5. Exit\n");
+        printf("Enter your choice: ");
+        
+        if (scanf("%d", &choice) != 1) {
+            printf("Invalid input! Please enter a number.\n");
+            clearInputBuffer();
+            continue;
+        }
+        clearInputBuffer();
+
+        switch (choice) {
+            case 1: addStudent(); break;
+            case 2: displayStudents(); break;
+            case 3: searchStudent(); break;
+            case 4: deleteStudent(); break;
+            case 5:
+                saveToFile();
+                printf("Exiting... Data saved.\n");
+                return 0;
+            default:
+                printf("Invalid choice! Please try again.\n");
+        }
+    }
+    return 0;
+}
+
+void clearInputBuffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+void loadFromFile() {
+    FILE *file = fopen(FILE_NAME, "r");
+    if (file == NULL) {
+        return; // File doesn't exist yet, that's fine
+    }
+
+    studentCount = 0;
+    while (fscanf(file, "%d,%49[^,],%f\n", &students[studentCount].id, students[studentCount].name, &students[studentCount].gpa) == 3) {
+        studentCount++;
+        if (studentCount >= MAX_STUDENTS) break;
+    }
+    fclose(file);
+    printf("Loaded %d students from file.\n", studentCount);
+}
+
+void saveToFile() {
+    FILE *file = fopen(FILE_NAME, "w");
+    if (file == NULL) {
+        printf("Error saving to file!\n");
+        return;
+    }
+
+    for (int i = 0; i < studentCount; i++) {
+        fprintf(file, "%d,%s,%.2f\n", students[i].id, students[i].name, students[i].gpa);
+    }
+    fclose(file);
+}
+
+void addStudent() {
+    if (studentCount >= MAX_STUDENTS) {
+        printf("Database is full!\n");
+        return;
+    }
+
+    Student newStudent;
+    printf("Enter ID: ");
+    if (scanf("%d", &newStudent.id) != 1) {
+        printf("Invalid ID!\n");
+        clearInputBuffer();
+        return;
+    }
+    clearInputBuffer();
+
+    // Check for duplicate ID
+    for (int i = 0; i < studentCount; i++) {
+        if (students[i].id == newStudent.id) {
+            printf("Error: Student with ID %d already exists.\n", newStudent.id);
+            return;
+        }
+    }
+
+    printf("Enter Name: ");
+    if (fgets(newStudent.name, sizeof(newStudent.name), stdin) != NULL) {
+        size_t len = strlen(newStudent.name);
+        if (len > 0 && newStudent.name[len-1] == '\n') {
+            newStudent.name[len-1] = '\0';
+        }
+    }
+
+    printf("Enter GPA: ");
+    if (scanf("%f", &newStudent.gpa) != 1) {
+        printf("Invalid GPA!\n");
+        clearInputBuffer();
+        return;
+    }
+    clearInputBuffer();
+
+    students[studentCount++] = newStudent;
+    printf("Student added successfully!\n");
+    saveToFile();
+}
+
+void displayStudents() {
+    if (studentCount == 0) {
+        printf("No students found.\n");
+        return;
+    }
+
+    printf("\n%-10s %-30s %-10s\n", "ID", "Name", "GPA");
+    printf("--------------------------------------------------\n");
+    for (int i = 0; i < studentCount; i++) {
+        printf("%-10d %-30s %-10.2f\n", students[i].id, students[i].name, students[i].gpa);
+    }
+}
+
+void searchStudent() {
+    int id;
+    printf("Enter ID to search: ");
+    if (scanf("%d", &id) != 1) {
+        printf("Invalid input!\n");
+        clearInputBuffer();
+        return;
+    }
+    clearInputBuffer();
+
+    for (int i = 0; i < studentCount; i++) {
+        if (students[i].id == id) {
+            printf("\nStudent Found:\n");
+            printf("ID: %d\n", students[i].id);
+            printf("Name: %s\n", students[i].name);
+            printf("GPA: %.2f\n", students[i].gpa);
+            return;
+        }
+    }
+    printf("Student with ID %d not found.\n", id);
+}
+
+void deleteStudent() {
+    int id;
+    printf("Enter ID to delete: ");
+    if (scanf("%d", &id) != 1) {
+        printf("Invalid input!\n");
+        clearInputBuffer();
+        return;
+    }
+    clearInputBuffer();
+
+    int foundIndex = -1;
+    for (int i = 0; i < studentCount; i++) {
+        if (students[i].id == id) {
+            foundIndex = i;
+            break;
+        }
+    }
+
+    if (foundIndex != -1) {
+        for (int i = foundIndex; i < studentCount - 1; i++) {
+            students[i] = students[i + 1];
+        }
+        studentCount--;
+        printf("Student deleted successfully.\n");
+        saveToFile();
+    } else {
+        printf("Student with ID %d not found.\n", id);
+    }
+}
